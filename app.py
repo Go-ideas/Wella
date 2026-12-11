@@ -2747,12 +2747,14 @@ if "weight" in df.columns or "PONDERAD" in df.columns:
         valid_weight = False
         st.sidebar.warning(str(exc))
     if valid_weight:
-        use_weight = st.sidebar.checkbox(
-            "Aplicar ponderación por segmento", value=False,
-            key="weighted_mode_" + fp,
-            help="No modifica los datos del archivo. Desactiva para volver a la lectura original.",
+        weight_mode = st.sidebar.radio(
+            "Ponderación",
+            options=["Sin ponderar", "Ponderado"],
+            index=0,
+            key="weighted_mode_radio_" + fp,
+            help="Sin ponderar conserva el cálculo original. Ponderado aplica los factores del archivo sin modificarlo.",
         )
-        if use_weight:
+        if weight_mode == "Ponderado":
             if st.sidebar.button("Cerrar estudio", key="weighted_close"):
                 clear_loaded_data()
                 st.rerun()
