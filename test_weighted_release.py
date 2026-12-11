@@ -39,4 +39,30 @@ class WeightedTests(unittest.TestCase):
         np.testing.assert_allclose(distribution(x,"decision_1").pct,distribution(self.d,"decision_1").pct)
         self.assertAlmostEqual(neff(weights(x)),neff(weights(self.d)))
 
+
+class ExportTests(unittest.TestCase):
+    def test_excel_roundtrip(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from weighted_view import build_excel
+        table=pd.DataFrame({'edad':['18 - 25','26 - 35','56+'],'n':[53,101,55],'pct':[9.692205,21.030814,14.454172]})
+        metadata={'modo':'ponderado','n':452,'n_eff':367.8085,'suma_pesos':452.0}
+        data=build_excel({'G2a - Rango de edad':table},metadata)
+        wb=load_workbook(BytesIO(data),data_only=True)
+        self.assertEqual(len(wb.sheetnames),2)
+        self.assertEqual(wb['Metadatos']['A2'].value,'ponderado')
+        self.assertEqual(wb['Metadatos']['B2'].value,452)
+        self.assertAlmostEqual(wb['Metadatos']['C2'].value,367.8085)
+        actual=pd.read_excel(BytesIO(data),sheet_name=1)
+        assert_frame_equal(actual,table,check_exact=False,rtol=1e-12)
+    def test_excel_empty_and_formula_literal(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from weighted_view import build_excel
+        b=build_excel({'Vacío':pd.DataFrame(columns=['n','pct']),'Etiquetas':pd.DataFrame({'label':['=1+1']})},{'modo':'ponderado'})
+        w=load_workbook(BytesIO(b),data_only=False)
+        self.assertEqual(w.worksheets[1].max_row,1)
+        self.assertEqual(w.worksheets[2]['A2'].data_type,'s')
+        self.assertEqual(w.worksheets[2]['A2'].value,'=1+1')
+
 if __name__=="__main__": unittest.main()
