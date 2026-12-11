@@ -148,11 +148,17 @@ def render(df, filter_columns, labels):
         z.writestr('metadatos.csv',pd.DataFrame([{'modo':'ponderado','n':n,'n_eff':eff,'suma_pesos':weights(d).sum()}]).to_csv(index=False))
         for name,t in tables.items(): z.writestr(name+'.csv',t.to_csv(index=False))
     st.download_button('Exportar resultados ponderados (CSV ZIP)',buf.getvalue(),'Wella_ponderado.zip','application/zip')
+    excel_bytes=build_excel(tables,{'modo':'ponderado','n':n,'n_eff':eff,'suma_pesos':weights(d).sum()})
+    st.download_button('Exportar resultados ponderados (Excel)',excel_bytes,'Wella_ponderado.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+def build_excel(tables,metadata):
     from openpyxl.utils import get_column_letter
     import re
+    from io import BytesIO
     excel=BytesIO()
     with pd.ExcelWriter(excel,engine='openpyxl') as writer:
-        pd.DataFrame([{'modo':'ponderado','n':n,'n_eff':eff,'suma_pesos':weights(d).sum()}]).to_excel(writer,sheet_name='Metadatos',index=False)
+        pd.DataFrame([metadata]).to_excel(writer,sheet_name='Metadatos',index=False)
         for i,(name,t) in enumerate(tables.items(),1):
             sheet=f'{i:02d}_'+re.sub(r'[^A-Za-z0-9 _-]','_',name)[:27]
             t.to_excel(writer,sheet_name=sheet,index=False)
@@ -166,4 +172,4 @@ def render(df, filter_columns, labels):
                     if isinstance(cell.value,str) and cell.value.startswith('='):
                         cell.data_type='s'
                     if isinstance(cell.value,float): cell.number_format='0.0000'
-    st.download_button('Exportar resultados ponderados (Excel)',excel.getvalue(),'Wella_ponderado.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    return excel.getvalue()
