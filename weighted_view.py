@@ -108,7 +108,7 @@ def render(df, filter_columns, labels):
     with tabs[4]:
         show('Primera prioridad',distribution(d,'anaquel_1')); show('Segunda prioridad',distribution(d,'anaquel_2')); show('Prioridad condicional observada',conditional(d,['anaquel_1'],'anaquel_2')); show('Barreras',distribution(d,'barrera_principal'))
         if st.checkbox('Estimar Plackett-Luce ponderado y bootstrap (300 réplicas)',key='weighted_pl'):
-            try: show('Plackett-Luce',st.cache_data(shelf,show_spinner=False)(d))
+            try: show('Plackett-Luce',shelf(d))
             except ValueError as exc: st.warning(str(exc))
     import zipfile
     buf=BytesIO()
