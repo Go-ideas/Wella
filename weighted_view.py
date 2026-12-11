@@ -111,7 +111,18 @@ def render(df, filter_columns, labels):
         show('MaxDiff HB ponderado',t); st.bar_chart(t.set_index('driver')[['score','total']])
     with tabs[3]:
         for c in ['sust_marca','sust_tono','sust_promocion']:
-            t=distribution(d,c); size=st.number_input('Compradores simulados',min_value=1,max_value=1000000,value=1000,key='weighted_sim_'+c); expected=t.pct.to_numpy()*size/100; whole=np.floor(expected).astype(int); order=np.argsort(-(expected-whole)); whole[order[:int(size-whole.sum())]]+=1; t['esperados']=whole; show(c,t)
+            t=distribution(d,c)
+            size=st.number_input('Compradores simulados',min_value=1,max_value=1000000,value=1000,key='weighted_sim_'+c)
+            if t.empty:
+                st.info('Sin respuestas válidas para este escenario.')
+                t['esperados']=pd.Series(dtype=int)
+            else:
+                expected=t.pct.to_numpy()*size/100
+                whole=np.floor(expected).astype(int)
+                order=np.argsort(-(expected-whole))
+                whole[order[:int(size-whole.sum())]]+=1
+                t['esperados']=whole
+            show(c,t)
     with tabs[4]:
         show('Primera prioridad',distribution(d,'anaquel_1')); show('Segunda prioridad',distribution(d,'anaquel_2')); show('Prioridad condicional observada',conditional(d,['anaquel_1'],'anaquel_2')); show('Barreras',distribution(d,'barrera_principal'))
         if st.checkbox('Estimar Plackett-Luce ponderado y bootstrap (300 réplicas)',key='weighted_pl'):
