@@ -93,6 +93,13 @@ def render(df, filter_columns, labels):
         tables[name]=t; st.subheader(name); st.dataframe(t,hide_index=True,use_container_width=True)
     with tabs[0]:
         for c in ['producto','decision_validacion','facilidad_encontrar']: show(c,distribution(d,c))
+        st.caption('Perfil de la selección: n = entrevistas reales; masa = frecuencia ponderada exacta; pct = porcentaje válido; n_eff = base efectiva de cada fila.')
+        for c, title in [('edad_rango','G2a - Rango de edad'),('sexo','G1 - Sexo'),('area_nielsen','G4a - Área Nielsen'),('nse','G5 - NSE'),('cadena','F7 - Cadena')]:
+            t = distribution(d,c)
+            if c == 'edad_rango':
+                t = t.sort_values(c).reset_index(drop=True)
+                t['pct_acumulado'] = t.pct.cumsum()
+            show(title,t)
     with tabs[1]:
         for c in ['decision_1','decision_2','decision_3']: show(c,distribution(d,c))
         show('Rutas D1 D2 D3',distribution(d,['decision_1','decision_2','decision_3']))
