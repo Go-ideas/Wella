@@ -23,8 +23,8 @@ jobs:
           git diff --exit-code origin/Wella -- engine.py secure_io.py tendential.py bayesian_journey.py
       - name: Compile and numerical regression
         run: |
-          python -m py_compile app.py weighted_view.py
-          python -m unittest -v test_weighted_release
+          python -m py_compile app.py weighted_view.py weighted_models.py
+          python -m unittest -v test_weighted_release test_weighted_models
       - name: Streamlit startup smoke test
         run: |
           python - <<'PY'
