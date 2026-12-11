@@ -33,3 +33,6 @@ jobs:
           assert not at.exception, str(at.exception)
           print("Startup passed")
           PY
+
+      - name: Weighted Streamlit interaction tests
+        run: python -m unittest -v test_weighted_streamlit
