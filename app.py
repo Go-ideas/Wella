@@ -1528,6 +1528,9 @@ def clear_loaded_data() -> None:
     for key in ["dataset", "metadata", "package_fp", "loaded_name", "unlock_password", "insight_cache"]:
         if key in st.session_state:
             del st.session_state[key]
+    for key in list(st.session_state):
+        if key.startswith("weighted_"):
+            del st.session_state[key]
     gc.collect()
 
 
@@ -2732,6 +2735,31 @@ if "dataset" not in st.session_state:
 st.session_state.pop("unlock_password", None)
 df = st.session_state["dataset"]
 meta = st.session_state["metadata"]
+
+# Only weighted packages enter the new path. Legacy files execute the original
+# dashboard below, with the original dataframe, functions and filters.
+if "weight" in df.columns or "PONDERAD" in df.columns:
+    from weighted_view import weight_column, render as render_weighted
+    from engine import MD_LABELS
+    try:
+        valid_weight = weight_column(df) is not None
+    except ValueError as exc:
+        valid_weight = False
+        st.sidebar.warning(str(exc))
+    if valid_weight:
+        weight_mode = st.sidebar.radio(
+            "Ponderación",
+            options=["Sin ponderar", "Ponderado"],
+            index=0,
+            key="weighted_mode_radio_" + fp,
+            help="Sin ponderar conserva el cálculo original. Ponderado aplica los factores del archivo sin modificarlo.",
+        )
+        if weight_mode == "Ponderado":
+            if st.sidebar.button("Cerrar estudio", key="weighted_close"):
+                clear_loaded_data()
+                st.rerun()
+            render_weighted(df, FILTER_COLUMNS, MD_LABELS)
+            st.stop()
 
 FILTER_WIDGET_KEYS = {col: f"filter_{col}" for col in FILTER_COLUMNS}
 
