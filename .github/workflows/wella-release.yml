@@ -1,0 +1,35 @@
+name: Wella release checks
+on:
+  pull_request:
+    branches: [Wella]
+  push:
+    branches: [feature/ponderacion-452]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Historical engine unchanged
+        run: |
+          git fetch origin Wella
+          git diff --exit-code origin/Wella -- engine.py secure_io.py tendential.py bayesian_journey.py
+      - name: Compile and numerical regression
+        run: |
+          python -m py_compile app.py weighted_view.py
+          python -m unittest -v test_weighted_release
+      - name: Streamlit startup smoke test
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("app.py", default_timeout=60).run()
+          assert not at.exception, str(at.exception)
+          print("Startup passed")
+          PY
