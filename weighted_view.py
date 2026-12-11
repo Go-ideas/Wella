@@ -105,7 +105,13 @@ def render(df, filter_columns, labels):
         show('Rutas D1 D2 D3',distribution(d,['decision_1','decision_2','decision_3']))
         show('D2 dado D1',conditional(d,['decision_1'],'decision_2'))
         show('D3 dado D1 D2',conditional(d,['decision_1','decision_2'],'decision_3'))
-        st.caption('Probabilidades observadas ponderadas; no equivalen al journey bayesiano histórico.')
+        st.caption('Probabilidades observadas ponderadas; distintas de las estimaciones modeladas.')
+        if st.checkbox('Estimar journey bayesiano ponderado',key='weighted_journey'):
+            from weighted_models import journey
+            try:
+                st.caption('Modelo empírico-bayesiano con pseudoconteos ajustados a Kish por nodo e intervalos de credibilidad del 90%.')
+                show('Journey bayesiano ponderado',journey(d,df))
+            except ValueError as exc: st.warning(str(exc))
     with tabs[2]:
         t=drivers(d,labels).merge(drivers(df,labels)[['driver','score']].rename(columns={'score':'total'}),on='driver'); t['delta']=t.score-t.total
         show('MaxDiff HB ponderado',t); st.bar_chart(t.set_index('driver')[['score','total']])
@@ -125,6 +131,14 @@ def render(df, filter_columns, labels):
             show(c,t)
     with tabs[4]:
         show('Primera prioridad',distribution(d,'anaquel_1')); show('Segunda prioridad',distribution(d,'anaquel_2')); show('Prioridad condicional observada',conditional(d,['anaquel_1'],'anaquel_2')); show('Barreras',distribution(d,'barrera_principal'))
+        opts=sorted(set(d.anaquel_1.dropna())|set(d.anaquel_2.dropna()))
+        if len(opts)>1:
+            from weighted_models import shelf_conditional
+            first=st.selectbox('Primera organización del anaquel',opts,key='weighted_shelf_first')
+            try:
+                st.caption('Estimación condicional suavizada; las ramas con menos de 30 casos reales o efectivos son exploratorias.')
+                show('Modelo condicional ponderado',shelf_conditional(d,first,df))
+            except ValueError as exc: st.warning(str(exc))
         if st.checkbox('Estimar Plackett-Luce ponderado y bootstrap (300 réplicas)',key='weighted_pl'):
             try: show('Plackett-Luce',shelf(d))
             except ValueError as exc: st.warning(str(exc))
@@ -134,3 +148,22 @@ def render(df, filter_columns, labels):
         z.writestr('metadatos.csv',pd.DataFrame([{'modo':'ponderado','n':n,'n_eff':eff,'suma_pesos':weights(d).sum()}]).to_csv(index=False))
         for name,t in tables.items(): z.writestr(name+'.csv',t.to_csv(index=False))
     st.download_button('Exportar resultados ponderados (CSV ZIP)',buf.getvalue(),'Wella_ponderado.zip','application/zip')
+    from openpyxl.utils import get_column_letter
+    import re
+    excel=BytesIO()
+    with pd.ExcelWriter(excel,engine='openpyxl') as writer:
+        pd.DataFrame([{'modo':'ponderado','n':n,'n_eff':eff,'suma_pesos':weights(d).sum()}]).to_excel(writer,sheet_name='Metadatos',index=False)
+        for i,(name,t) in enumerate(tables.items(),1):
+            sheet=f'{i:02d}_'+re.sub(r'[^A-Za-z0-9 _-]','_',name)[:27]
+            t.to_excel(writer,sheet_name=sheet,index=False)
+        for ws in writer.sheets.values():
+            ws.freeze_panes='A2'
+            ws.auto_filter.ref=ws.dimensions
+            for j,col in enumerate(ws.columns,1):
+                ws.column_dimensions[get_column_letter(j)].width=min(60,max(14,max(len(str(cell.value or '')) for cell in col)+2))
+            for row in ws.iter_rows(min_row=2):
+                for cell in row:
+                    if isinstance(cell.value,str) and cell.value.startswith('='):
+                        cell.data_type='s'
+                    if isinstance(cell.value,float): cell.number_format='0.0000'
+    st.download_button('Exportar resultados ponderados (Excel)',excel.getvalue(),'Wella_ponderado.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
